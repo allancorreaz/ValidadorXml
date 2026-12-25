@@ -71,7 +71,7 @@ def key_check_digit(first43):
     return _mod11(first43[::-1], weights)
 
 
-def validate(text: str, uf: str = "") -> dict:
+def validate(text: str, uf: str = "", explain_return: bool = True) -> dict:
     problems = []
 
     def add(code, cause, level="erro"):
@@ -221,7 +221,13 @@ def validate(text: str, uf: str = "") -> dict:
               "uf_divergente": bool(selected and selected != _text(ide, "cUF")),
               "assinatura": signed_state}
     rejected = any(p["nivel"] == "erro" for p in problems)
-    return {"status": "Rejeitado" if rejected else "Aprovado", "erros": problems, "resumo": resumo}
+    result = {"status": "Rejeitado" if rejected else "Aprovado", "erros": problems, "resumo": resumo}
+    status_code = root.findtext(f".//{{{NS}}}protNFe/{{{NS}}}infProt/{{{NS}}}cStat")
+    if explain_return and status_code and status_code not in ("100", "150"):
+        from rejection import explain  # importação tardia: rejection usa este módulo
+        result["retorno_sefaz"] = explain(text, text)
+        result["status"] = "Rejeitado"
+    return result
 
 
 def autofix(text: str) -> dict:

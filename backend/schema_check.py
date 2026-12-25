@@ -44,7 +44,7 @@ def _where(root, error):
 
 def _translate(message):
     m = _clean(message)
-    value = re.search(r"(?:The value|: )'([^']*)'", m)
+    value = re.search(r"(?:The value |: )'([^']*)'", m)
     value = value.group(1) if value else ""
     expected = re.search(r"Expected is (?:one of )?\( ([^)]*) \)", m)
     expected = expected.group(1) if expected else ""

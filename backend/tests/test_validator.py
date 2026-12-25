@@ -128,3 +128,21 @@ def test_autofix_nao_altera_valores():
     fixed = autofix(broken)
     assert len(fixed["alteracoes"]) >= 2
     assert validate(fixed["xml_corrigido"])["status"] == "Aprovado"
+
+
+def test_rejeicao_da_sefaz_aponta_o_campo():
+    from rejection import explain
+    result = explain("Rejeição 778: Informado NCM inexistente [nItem:1]", nota())
+    assert result["codigo"] == "778" and result["item"] == "1"
+    fields = result["assuntos"][0]["campos"]
+    assert any(f["campo"] == "prod/NCM" and f["valor"] == "84713012" for f in fields)
+
+
+def test_retorno_xml_e_codigo_desconhecido():
+    from rejection import explain, parse_answer
+    assert parse_answer("<retEnviNFe><cStat>104</cStat><protNFe><cStat>539</cStat>"
+                        "<xMotivo>Duplicidade</xMotivo></protNFe></retEnviNFe>")[0] == "539"
+    assert explain("Rejeição 999: qualquer coisa")["assuntos"] == []
+    proc = (f'<nfeProc xmlns="{NS}">{assinar(nota())}<protNFe><infProt><cStat>204</cStat>'
+            '<xMotivo>Duplicidade de NF-e</xMotivo></infProt></protNFe></nfeProc>')
+    assert validate(proc)["retorno_sefaz"]["assuntos"][0]["assunto"] == "Número já usado"

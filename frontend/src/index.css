@@ -30,3 +30,5 @@ html{scroll-behavior:smooth}
 .author-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.author-links a{font:11px 'JetBrains Mono',monospace;border:1px solid var(--line);border-radius:5px;padding:9px 12px;text-decoration:none}.author-links a:hover{border-color:var(--accent)}
 .topnav{display:flex;gap:20px;font:11px 'JetBrains Mono',monospace}.topnav a{text-decoration:none}
 @media(max-width:560px){.author{flex-direction:column;align-items:center;text-align:center}.author-links{justify-content:center}}
+textarea.short{min-height:90px;height:90px}.eyebrow.gap{display:block;margin-top:24px}
+.fields{list-style:none;padding:0;margin:10px 0 0}.fields li{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.fields span{color:var(--muted);font-size:12px}.fields code{font-family:'JetBrains Mono',monospace;font-size:12px}

@@ -20,3 +20,7 @@ Testes: `pip install pytest && pytest backend/tests`
 Na Vercel, `vercel.json` compila o `frontend/` e publica a API em `api/index.py`.
 
 Desenvolvido por [Allan Correa](https://www.contatoallancorrea.com.br)
+
+## Explicar rejeição da SEFAZ
+
+`POST /api/rejeicao` com `rejeicao` (mensagem ou XML de retorno) e `xml_content` (nota, opcional) devolve o código, o item e os campos a corrigir.
