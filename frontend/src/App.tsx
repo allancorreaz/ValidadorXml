@@ -55,7 +55,7 @@ export default function App() {
   }
 
   return <>
-    <header className="topbar"><div className="shell"><a className="wordmark" href="/"><span>&lt;</span>validador/xml<span>&gt;</span></a><a className="mono" style={{ fontSize: 11 }} href="https://github.com/allancorreaz/ValidadorXml" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></header>
+    <header className="topbar"><div className="shell"><a className="wordmark" href="/"><span>&lt;</span>validador/xml<span>&gt;</span></a><nav className="topnav"><a href="#sobre">Sobre</a><a href="https://github.com/allancorreaz/ValidadorXml" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></div></header>
     <main className="shell">
       <p className="eyebrow">NF-e e NFC-e</p>
       <h1>Descubra o que corrigir no ERP.</h1>
@@ -95,7 +95,19 @@ export default function App() {
           </>}
         </section>
       </div>
-    </main>
-    <footer className="footer"><div className="shell"><span>© 2026 Validador de XML Fiscal</span><span>Desenvolvido por <a href="https://www.contatoallancorrea.com.br" target="_blank" rel="noopener noreferrer">Allan Correa</a> - <a href="https://ctrl3.com.br" target="_blank" rel="noopener noreferrer">CTRL+3</a></span></div></footer>
+    <section id="sobre" className="about">
+<p className="eyebrow">sobre o projeto</p><h2>Por que o Validador existe</h2>
+<div className="about-text"><p>Quando a SEFAZ rejeita uma nota, a mensagem costuma ser curta e quem está faturando não sabe onde mexer no ERP. A venda para até alguém descobrir.</p><p>O Validador lê o XML antes do envio, aponta o item e o campo com problema e diz o que ajustar no cadastro ou no faturamento.</p></div>
+<h2>Como funciona</h2><div className="about-grid"><div className="card"><h3>1. XML</h3><p>Cole o conteúdo ou abra o arquivo da NF-e ou NFC-e.</p></div><div className="card"><h3>2. Conferência</h3><p>As regras são aplicadas sobre os campos da própria nota.</p></div><div className="card"><h3>3. Diagnóstico</h3><p>Cada problema traz o código, a causa e a correção no ERP.</p></div><div className="card"><h3>4. Auto-Fix</h3><p>Corrige apenas codificação e sintaxe. Valores e tributos nunca são alterados.</p></div></div>
+<h2>O que é conferido</h2><div className="about-grid"><div className="card"><h3>Chave de acesso</h3><p>Dígito verificador e correspondência com os campos da nota.</p></div><div className="card"><h3>Cadastros</h3><p>CNPJ, inclusive o alfanumérico, CPF e inscrição estadual.</p></div><div className="card"><h3>Itens</h3><p>Quantidade x valor, NCM, CFOP e CST/CSOSN conforme o regime.</p></div><div className="card"><h3>Totais</h3><p>Produtos, base e valor do ICMS e valor da nota.</p></div></div>
+<h2>Limites</h2><div className="card"><ul><li>Não valida o XSD oficial nem a assinatura digital.</li><li>Não consulta a SEFAZ, então não detecta duplicidade ou situação cadastral.</li><li>Regras específicas de cada estado e regimes especiais não são cobertos.</li><li>A aprovação aqui não garante a autorização da nota.</li></ul></div>
+<h2>Privacidade e tecnologia</h2><div className="about-grid"><div className="card"><h3>Privacidade</h3><p>O XML é processado em memória e não é armazenado. Entidades externas e DTD são bloqueados.</p></div><div className="card"><h3>Tecnologias</h3><p>React, TypeScript, Python, FastAPI e lxml, com testes em Pytest, publicado na Vercel.</p></div><div className="card"><h3>Código aberto</h3><p>O código está disponível no GitHub.</p></div></div>
+<h2>Autoria</h2>
+<div className="card author"><img src="/autoria-allan-correa.webp" alt="Foto de Allan Correa" width="150" height="200" loading="lazy" />
+<div><p className="eyebrow">Idealizado e desenvolvido por</p><h3>Allan Correa</h3><p><strong>Analista de Sistemas &amp; Gestor de Projetos</strong></p><p>Itaguaí, RJ</p>
+<p>Trabalho com ERPs e implantação de sistemas, e criei o Validador para encurtar o caminho entre a rejeição da nota e a correção no cadastro.</p><div className="author-links"><a href="https://www.contatoallancorrea.com.br" target="_blank" rel="noopener noreferrer">Portfólio ↗</a><a href="https://github.com/allancorreaz" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://www.linkedin.com/in/allandemelo" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><a href="https://www.instagram.com/allancorreaz" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div></div></div>
+</section>
+</main>
+    <footer className="footer"><div className="shell"><span>© 2026 Validador de XML Fiscal</span><span>Desenvolvido por <a href="https://www.contatoallancorrea.com.br" target="_blank" rel="noopener noreferrer">Allan Correa</a></span></div></footer>
   </>;
 }
