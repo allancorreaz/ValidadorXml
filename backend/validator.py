@@ -1,11 +1,13 @@
-"""Conferências locais de NF-e/NFC-e. Não substitui o XSD oficial nem a autorização da SEFAZ."""
+"""Conferências locais de NF-e/NFC-e. Não substitui a autorização da SEFAZ."""
 
 import re
 from decimal import Decimal, InvalidOperation
 
 from lxml import etree
 
+from schema_check import check_schema
 from sefaz_knowledge_base import consultar_rejeicao
+from signature import check_signature
 
 NS = "http://www.portalfiscal.inf.br/nfe"
 CENT = Decimal("0.01")
@@ -87,24 +89,38 @@ def validate(text: str, uf: str = "") -> dict:
 
     inf = root if root.tag == f"{{{NS}}}infNFe" else root.find(f".//{{{NS}}}infNFe")
     if inf is None:
-        add("225", "Não há o grupo infNFe no namespace da NF-e. Envie o XML de uma NF-e ou NFC-e "
+        add("215", "Não há o grupo infNFe no namespace da NF-e. Envie o XML de uma NF-e ou NFC-e "
                    "(eventos, CT-e e NFS-e não são analisados).")
         return {"status": "Rejeitado", "erros": problems, "resumo": {}}
+
+    parent = inf.getparent()
+    nfe = parent if parent is not None and parent.tag == f"{{{NS}}}NFe" else None
+    signed_state = "ausente"
+    if nfe is None:
+        add("215", "O grupo infNFe precisa estar dentro da tag NFe.")
+    else:
+        for where, message in check_schema(nfe):
+            add("215", f"{where}: {message}" if where else message)
+        emitter = _text(_find(inf, "emit"), "CNPJ")
+        signed_state, signature_problems = check_signature(
+            nfe, inf, emitter, _text(_find(inf, "ide"), "dhEmi"))
+        for code, cause in signature_problems:
+            add(code, cause)
 
     ide, emit, dest = _find(inf, "ide"), _find(inf, "emit"), _find(inf, "dest")
     total = _find(inf, "total/ICMSTot")
     items = inf.findall(f"{{{NS}}}det")
     for node, name in ((ide, "ide"), (emit, "emit"), (total, "total/ICMSTot")):
         if node is None:
-            add("225", f"Grupo obrigatório ausente: {name}.")
+            add("215", f"Grupo obrigatório ausente: {name}.")
     if not items:
-        add("225", "A nota não tem nenhum item (det).")
+        add("215", "A nota não tem nenhum item (det).")
     if ide is None or emit is None or total is None:
         return {"status": "Rejeitado", "erros": problems, "resumo": {}}
 
     model = _text(ide, "mod")
     if model not in ("55", "65"):
-        add("225", f"Modelo '{model}' inválido. Use 55 (NF-e) ou 65 (NFC-e).")
+        add("215", f"Modelo '{model}' inválido. Use 55 (NF-e) ou 65 (NFC-e).")
 
     cnpj, cpf = _text(emit, "CNPJ"), _text(emit, "CPF")
     if cnpj and not valid_cnpj(cnpj):
@@ -120,7 +136,7 @@ def validate(text: str, uf: str = "") -> dict:
 
     key = (inf.get("Id") or "").removeprefix("NFe")
     if not re.fullmatch(r"\d{6}[0-9A-Z]{12}\d{26}", key):
-        add("225", "O atributo Id de infNFe deve ser 'NFe' + chave de 44 posições.")
+        add("215", "O atributo Id de infNFe deve ser 'NFe' + chave de 44 posições.")
     else:
         if key_check_digit(key[:43]) != int(key[43]):
             add("253", f"O dígito final deveria ser {key_check_digit(key[:43])}, mas é {key[43]}.")
@@ -149,11 +165,11 @@ def validate(text: str, uf: str = "") -> dict:
         n = det.get("nItem", "?")
         prod = _find(det, "prod")
         if prod is None:
-            add("225", f"Item {n} sem o grupo prod.")
+            add("215", f"Item {n} sem o grupo prod.")
             continue
         value = _num(prod, "vProd")
         if value.is_nan():
-            add("225", f"Item {n}: vProd não é um número.")
+            add("215", f"Item {n}: vProd não é um número.")
             continue
         if _text(prod, "indTot") != "0":
             sums["vProd"] += value
@@ -202,7 +218,8 @@ def validate(text: str, uf: str = "") -> dict:
                 "BA": "29", "GO": "52"}.get(uf)
     resumo = {"modelo": model, "numero": _text(ide, "nNF"), "serie": _text(ide, "serie"),
               "emitente": _text(emit, "xNome"), "valor": _text(total, "vNF"), "itens": len(items),
-              "uf_divergente": bool(selected and selected != _text(ide, "cUF"))}
+              "uf_divergente": bool(selected and selected != _text(ide, "cUF")),
+              "assinatura": signed_state}
     rejected = any(p["nivel"] == "erro" for p in problems)
     return {"status": "Rejeitado" if rejected else "Aprovado", "erros": problems, "resumo": resumo}
 

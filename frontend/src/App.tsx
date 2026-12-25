@@ -1,11 +1,12 @@
 import { ChangeEvent, useState } from 'react';
+import Lote, { Item } from './Lote';
 import { SAMPLE } from './sample';
 
 interface Problem { codigo: string; titulo: string; categoria: string; causa: string; correcao_erp: string; nivel: 'erro' | 'alerta'; auto_fix_possivel: boolean }
-interface Result {
+export interface Result {
   status: 'Aprovado' | 'Rejeitado';
   erros: Problem[];
-  resumo: { numero?: string; serie?: string; emitente?: string; valor?: string; itens?: number; uf_divergente?: boolean };
+  resumo: { numero?: string; serie?: string; emitente?: string; valor?: string; itens?: number; uf_divergente?: boolean; assinatura?: 'válida' | 'inválida' | 'ausente' };
 }
 
 const UFS = ['SP', 'MG', 'RJ', 'RS', 'PR', 'SC', 'BA', 'GO'];
@@ -22,8 +23,9 @@ export default function App() {
   const [result, setResult] = useState<Result | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [lote, setLote] = useState<Item[]>([]);
 
-  const change = (value: string) => { setXml(value); setResult(null); setMessage(''); };
+  const change = (value: string) => { setXml(value); setResult(null); setMessage(''); setLote([]); };
 
   async function run(fix: boolean) {
     setBusy(true); setMessage('');
@@ -41,11 +43,30 @@ export default function App() {
   }
 
   async function open(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = '';
-    if (!file) return;
-    if (file.size > 2_000_000) { setMessage('O arquivo passa de 2 MB.'); return; }
-    change(await file.text());
+    if (!files.length) return;
+    if (files.length === 1) {
+      if (files[0].size > 2_000_000) { setMessage('O arquivo passa de 2 MB.'); return; }
+      change(await files[0].text());
+      return;
+    }
+    if (files.length > 50) { setMessage('Envie no máximo 50 arquivos por vez.'); return; }
+    change('');
+    setBusy(true);
+    const items: Item[] = files.map((f) => ({ nome: f.name, xml: '' }));
+    setLote([...items]);
+    for (let i = 0; i < files.length; i += 1) {
+      try {
+        if (files[i].size > 2_000_000) throw new Error('O arquivo passa de 2 MB.');
+        items[i].xml = await files[i].text();
+        items[i].result = await post<Result>('/api/validar', { xml_content: items[i].xml, uf });
+      } catch (error) {
+        items[i].falha = (error as Error).message;
+      }
+      setLote([...items]);
+    }
+    setBusy(false);
   }
 
   function download() {
@@ -59,7 +80,7 @@ export default function App() {
     <main className="shell">
       <p className="eyebrow">NF-e e NFC-e</p>
       <h1>Descubra o que corrigir no ERP.</h1>
-      <p className="lead">Cole ou abra o XML da nota. O validador confere chave de acesso, CNPJ e CPF, totais, itens e CST/CSOSN e explica cada problema.</p>
+      <p className="lead">Cole ou abra o XML da nota. O validador confere o esquema oficial (XSD), a assinatura, a chave de acesso, totais, itens e tributação e explica cada problema.</p>
       <div className="grid">
         <section className="card">
           <label className="eyebrow" htmlFor="xml">XML da nota</label>
@@ -68,7 +89,7 @@ export default function App() {
             <select aria-label="UF do emitente" value={uf} onChange={(e) => { setUf(e.target.value); setResult(null); }}>
               <option value="">UF: qualquer</option>{UFS.map((u) => <option key={u} value={u}>UF: {u}</option>)}
             </select>
-            <label className="btn ghost">Abrir arquivo<input type="file" accept=".xml,text/xml" onChange={open} /></label>
+            <label className="btn ghost">Abrir XML(s)<input type="file" multiple accept=".xml,text/xml" disabled={busy} onChange={open} /></label>
             <button className="btn ghost" onClick={() => change(SAMPLE)}>Ver exemplo</button>
           </div>
           <div className="row">
@@ -76,16 +97,18 @@ export default function App() {
             <button className="btn ghost" disabled={busy || !xml.trim()} onClick={() => run(true)}>Auto-Fix</button>
             <button className="btn ghost" disabled={!xml.trim()} onClick={download}>Baixar XML</button>
           </div>
-          <p className="note">O XML é processado em memória e não é armazenado. Esta é uma conferência prévia: não valida o XSD oficial, a assinatura digital nem consulta a SEFAZ.</p>
+          <p className="note">Selecione vários arquivos para conferir um lote. O XML é processado em memória e não é armazenado. Esta é uma conferência prévia: não consulta a SEFAZ.</p>
         </section>
         <section className="card" aria-live="polite">
           <p className="eyebrow">diagnóstico</p>
           {message && <p className="note">{message}</p>}
-          {!result && !message && <p className="note">Nenhum documento analisado.</p>}
+          {lote.length > 0 && <Lote items={lote} running={busy} onOpen={(item) => { setXml(item.xml); setResult(item.result ?? null); setLote([]); }} />}
+          {!result && !message && !lote.length && <p className="note">Nenhum documento analisado.</p>}
           {result && <>
             <article className={`finding ${result.status === 'Aprovado' ? 'ok' : 'high'}`}>
               <h3>{result.status === 'Aprovado' ? 'Nenhum erro nas regras conferidas' : 'Nota com erros'}</h3>
               {result.resumo.numero && <p>Nota {result.resumo.numero}, série {result.resumo.serie} · {result.resumo.emitente} · R$ {result.resumo.valor} · {result.resumo.itens} item(ns)</p>}
+              {result.resumo.assinatura && <p>Assinatura digital: {result.resumo.assinatura}{result.resumo.assinatura === 'ausente' ? ' (normal antes do envio; o ERP assina)' : ''}.</p>}
               {result.resumo.uf_divergente && <p>Atenção: a UF escolhida é diferente da UF do emitente no XML.</p>}
             </article>
             {result.erros.map((p, i) => <article key={i} className={`finding ${p.nivel === 'erro' ? 'high' : 'medium'}`}>
@@ -98,10 +121,10 @@ export default function App() {
     <section id="sobre" className="about">
 <p className="eyebrow">sobre o projeto</p><h2>Por que o Validador existe</h2>
 <div className="about-text"><p>Quando a SEFAZ rejeita uma nota, a mensagem costuma ser curta e quem está faturando não sabe onde mexer no ERP. A venda para até alguém descobrir.</p><p>O Validador lê o XML antes do envio, aponta o item e o campo com problema e diz o que ajustar no cadastro ou no faturamento.</p></div>
-<h2>Como funciona</h2><div className="about-grid"><div className="card"><h3>1. XML</h3><p>Cole o conteúdo ou abra o arquivo da NF-e ou NFC-e.</p></div><div className="card"><h3>2. Conferência</h3><p>As regras são aplicadas sobre os campos da própria nota.</p></div><div className="card"><h3>3. Diagnóstico</h3><p>Cada problema traz o código, a causa e a correção no ERP.</p></div><div className="card"><h3>4. Auto-Fix</h3><p>Corrige apenas codificação e sintaxe. Valores e tributos nunca são alterados.</p></div></div>
-<h2>O que é conferido</h2><div className="about-grid"><div className="card"><h3>Chave de acesso</h3><p>Dígito verificador e correspondência com os campos da nota.</p></div><div className="card"><h3>Cadastros</h3><p>CNPJ, inclusive o alfanumérico, CPF e inscrição estadual.</p></div><div className="card"><h3>Itens</h3><p>Quantidade x valor, NCM, CFOP e CST/CSOSN conforme o regime.</p></div><div className="card"><h3>Totais</h3><p>Produtos, base e valor do ICMS e valor da nota.</p></div></div>
-<h2>Limites</h2><div className="card"><ul><li>Não valida o XSD oficial nem a assinatura digital.</li><li>Não consulta a SEFAZ, então não detecta duplicidade ou situação cadastral.</li><li>Regras específicas de cada estado e regimes especiais não são cobertos.</li><li>A aprovação aqui não garante a autorização da nota.</li></ul></div>
-<h2>Privacidade e tecnologia</h2><div className="about-grid"><div className="card"><h3>Privacidade</h3><p>O XML é processado em memória e não é armazenado. Entidades externas e DTD são bloqueados.</p></div><div className="card"><h3>Tecnologias</h3><p>React, TypeScript, Python, FastAPI e lxml, com testes em Pytest, publicado na Vercel.</p></div><div className="card"><h3>Código aberto</h3><p>O código está disponível no GitHub.</p></div></div>
+<h2>Como funciona</h2><div className="about-grid"><div className="card"><h3>1. XML</h3><p>Cole o conteúdo, abra um arquivo ou selecione até 50 de uma vez.</p></div><div className="card"><h3>2. Conferência</h3><p>O XML é comparado com o esquema oficial e com as regras de cálculo e cadastro.</p></div><div className="card"><h3>3. Diagnóstico</h3><p>Cada problema traz o código, a causa e a correção no ERP.</p></div><div className="card"><h3>4. Auto-Fix</h3><p>Corrige apenas codificação e sintaxe. Valores e tributos nunca são alterados.</p></div></div>
+<h2>O que é conferido</h2><div className="about-grid"><div className="card"><h3>Esquema XSD</h3><p>Campos obrigatórios, ordem, formato e tamanho, pelo leiaute NF-e 4.00.</p></div><div className="card"><h3>Assinatura</h3><p>Conteúdo alterado, validade do certificado e CNPJ do titular.</p></div><div className="card"><h3>Chave de acesso</h3><p>Dígito verificador e correspondência com os campos da nota.</p></div><div className="card"><h3>Cadastros</h3><p>CNPJ, inclusive o alfanumérico, CPF e inscrição estadual.</p></div><div className="card"><h3>Itens</h3><p>Quantidade x valor, NCM, CFOP e CST/CSOSN conforme o regime.</p></div><div className="card"><h3>Totais</h3><p>Produtos, base e valor do ICMS e valor da nota.</p></div></div>
+<h2>Limites</h2><div className="card"><ul><li>Não verifica a cadeia ICP-Brasil nem a revogação do certificado.</li><li>Os esquemas podem ficar desatualizados quando sai uma nova nota técnica.</li><li>Não consulta a SEFAZ, então não detecta duplicidade ou situação cadastral.</li><li>Regras específicas de cada estado e regimes especiais não são cobertos.</li><li>A aprovação aqui não garante a autorização da nota.</li></ul></div>
+<h2>Privacidade e tecnologia</h2><div className="about-grid"><div className="card"><h3>Privacidade</h3><p>O XML é processado em memória e não é armazenado. Entidades externas e DTD são bloqueados.</p></div><div className="card"><h3>Tecnologias</h3><p>React, TypeScript, Python, FastAPI, lxml e cryptography, com testes em Pytest, publicado na Vercel.</p></div><div className="card"><h3>Código aberto</h3><p>O código está disponível no GitHub.</p></div></div>
 <h2>Autoria</h2>
 <div className="card author"><img src="/autoria-allan-correa.webp" alt="Foto de Allan Correa" width="150" height="200" loading="lazy" />
 <div><p className="eyebrow">Idealizado e desenvolvido por</p><h3>Allan Correa</h3><p><strong>Analista de Sistemas &amp; Gestor de Projetos</strong></p><p>Itaguaí, RJ</p>

@@ -4,7 +4,8 @@ Confere um XML de NF-e/NFC-e antes do envio e explica o que corrigir no ERP.
 
 Regras: XML bem formado, chave de acesso (dígito e campos), CNPJ (inclusive alfanumérico) e CPF,
 IE do emitente, itens (quantidade x valor, NCM, CFOP), CST/CSOSN x regime, totais (produtos,
-base e valor do ICMS, valor da nota). Não valida o XSD oficial, a assinatura nem consulta a SEFAZ.
+base e valor do ICMS, valor da nota). Também valida o esquema oficial (XSD 4.00) e confere a assinatura digital (conteúdo, validade e CNPJ do
+certificado). Aceita lote de até 50 arquivos com relatório em CSV. Não consulta a SEFAZ nem a revogação do certificado.
 
 ## Rodar localmente
 

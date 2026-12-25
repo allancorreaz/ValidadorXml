@@ -1,0 +1,2 @@
+Esquemas oficiais da NF-e 4.00 (pacote PL_010_V1.30), publicados pelo Portal Nacional da NF-e.
+Copiados de https://github.com/nfephp-org/sped-nfe
