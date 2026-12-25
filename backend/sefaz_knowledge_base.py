@@ -1,51 +1,28 @@
 # -*- coding: utf-8 -*-
-"""
-Dicionário de Rejeições e Regras Fiscais baseado no MOC (Manual de Orientações do Contribuinte).
-"""
+"""Rejeições verificáveis sem consultar a SEFAZ (códigos do Manual de Orientação do Contribuinte)."""
 
+# codigo: (titulo, categoria, correcao no ERP)
 SEFAZ_KNOWLEDGE_BASE = {
-    "225": {
-        "codigo": "225",
-        "titulo": "Rejeição: Falha no Schema XML (XSD)",
-        "categoria": "Estrutura / Validação XSD",
-        "causa": "O arquivo XML viola o leiaute estabelecido pelo XSD oficial da SEFAZ (tag ausente, ordem incorreta ou tipo de dado inválido).",
-        "correcao_erp": "Atualize o leiaute da NF-e no seu ERP e preencha os campos obrigatórios exigidos pela Nota Técnica vigente.",
-        "auto_fix_possivel": True
-    },
-    "610": {
-        "codigo": "610",
-        "titulo": "Rejeição: Total da Nota diverge do somatório dos itens",
-        "categoria": "Regra de Negócio / Totais",
-        "causa": "O valor total da NF-e (<vNF>) não confere com a soma matemática dos produtos, frete, despesas e impostos.",
-        "correcao_erp": "Acesse a aba de totais e impostos no faturamento do ERP. Verifique divergências de arredondamento de centavos.",
-        "auto_fix_possivel": True
-    },
-    "539": {
-        "codigo": "539",
-        "titulo": "Rejeição: Duplicidade de Nota Fiscal com mesma Chave de Acesso",
-        "categoria": "Duplicidade",
-        "causa": "Já existe uma NF-e autorizada na SEFAZ com este mesmo número, série e modelo.",
-        "correcao_erp": "Verifique o sequenciador de numeração no ERP. A nota atual precisa de uma nova numeração para ser transmitida.",
-        "auto_fix_possivel": False
-    },
-    "508": {
-        "codigo": "508",
-        "titulo": "Rejeição: CST incompatível com o Regime Tributário do Emitente",
-        "categoria": "Tributação / Fiscal",
-        "causa": "O CST/CSOSN do item não corresponde ao regime tributário da empresa na SEFAZ (Simples Nacional vs. Regime Normal).",
-        "correcao_erp": "Altere o cadastro fiscal do produto ou a parametrização de tributos no ERP.",
-        "auto_fix_possivel": True
-    }
+    "207": ("CNPJ do emitente inválido", "Cadastro", "Corrija o CNPJ no cadastro da empresa emitente."),
+    "208": ("CNPJ do destinatário inválido", "Cadastro", "Corrija o CNPJ no cadastro do cliente."),
+    "209": ("IE do emitente não informada", "Cadastro", "Preencha a Inscrição Estadual no cadastro da empresa."),
+    "225": ("Falha no schema do XML", "Estrutura", "Atualize o leiaute da NF-e no ERP e preencha os campos obrigatórios."),
+    "237": ("CPF do destinatário inválido", "Cadastro", "Corrija o CPF no cadastro do cliente."),
+    "253": ("Dígito verificador da chave de acesso inválido", "Chave de acesso", "Gere a nota novamente para o ERP recalcular a chave."),
+    "502": ("Chave de acesso não corresponde aos campos da nota", "Chave de acesso", "Gere a nota novamente. Confira série, número, emissão e CNPJ."),
+    "531": ("Total da base do ICMS difere da soma dos itens", "Totais", "Recalcule os impostos e confira arredondamentos."),
+    "532": ("Total do ICMS difere da soma dos itens", "Totais", "Recalcule os impostos e confira arredondamentos."),
+    "564": ("Total dos produtos difere da soma dos itens", "Totais", "Recalcule os totais da nota no faturamento."),
+    "590": ("CST informado para emitente do Simples Nacional", "Tributação", "Use CSOSN no cadastro fiscal (empresa com CRT 1 ou 4)."),
+    "591": ("CSOSN informado para emitente que não é do Simples", "Tributação", "Use CST no cadastro fiscal (empresa com CRT 2 ou 3)."),
+    "610": ("Total da nota difere da soma dos valores", "Totais", "Confira desconto, frete, seguro, outras despesas, IPI e ICMS ST."),
+    "629": ("Valor do item difere de quantidade x valor unitário comercial", "Item", "Confira quantidade, preço unitário e casas decimais do item."),
+    "630": ("Valor do item difere de quantidade x valor unitário tributável", "Item", "Confira a unidade tributável e o fator de conversão do produto."),
+    "NCM": ("NCM fora do formato", "Item", "O NCM deve ter 8 dígitos (ou 00 para serviço). Ajuste no cadastro do produto."),
+    "CFOP": ("CFOP incompatível com a operação", "Item", "Ajuste o CFOP conforme entrada/saída e destino da operação."),
 }
 
-def consultar_rejeicao(codigo: str):
-    if codigo in SEFAZ_KNOWLEDGE_BASE:
-        return SEFAZ_KNOWLEDGE_BASE[codigo]
-    return {
-        "codigo": codigo,
-        "titulo": f"Rejeição SEFAZ Código {codigo}",
-        "categoria": "Regra Fiscal Geral",
-        "causa": "A SEFAZ rejeitou o documento com base em regras específicas de validação estadual ou federal.",
-        "correcao_erp": "Consulte o código no Manual de Orientações do Contribuinte (MOC) ou verifique os logs do conector.",
-        "auto_fix_possivel": False
-    }
+
+def consultar_rejeicao(codigo: str) -> dict:
+    titulo, categoria, correcao = SEFAZ_KNOWLEDGE_BASE[codigo]
+    return {"codigo": codigo, "titulo": titulo, "categoria": categoria, "correcao_erp": correcao}
