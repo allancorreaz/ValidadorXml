@@ -28,6 +28,7 @@ export default function App() {
   const [lote, setLote] = useState<Item[]>([]);
   const [answer, setAnswer] = useState('');
   const [explained, setExplained] = useState<Explicacao | null>(null);
+  const [aceite, setAceite] = useState(false);
 
   const change = (value: string) => { setXml(value); setResult(null); setMessage(''); setLote([]); setExplained(null); };
 
@@ -54,6 +55,7 @@ export default function App() {
   }
 
   async function open(event: ChangeEvent<HTMLInputElement>) {
+    if (!aceite) { setMessage('Marque a caixa de aceite da política de privacidade e dos termos para analisar.'); event.target.value = ''; return; }
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     if (!files.length) return;
@@ -104,14 +106,15 @@ export default function App() {
             <button className="btn ghost" onClick={() => change(SAMPLE)}>Ver exemplo</button>
           </div>
           <div className="row">
-            <button className="btn" disabled={busy || !xml.trim()} onClick={() => run(false)}>{busy ? 'Analisando…' : 'Validar'}</button>
-            <button className="btn ghost" disabled={busy || !xml.trim()} onClick={() => run(true)}>Auto-Fix</button>
+            <label className="note" style={{ display: 'block', margin: '12px 0' }}><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> Li e aceito a <a href="/privacidade.html">política de privacidade</a> e os <a href="/termos.html">termos de uso</a> para enviar o XML à análise.</label>
+            <button className="btn" disabled={busy || !xml.trim() || !aceite} onClick={() => run(false)}>{busy ? 'Analisando…' : 'Validar'}</button>
+            <button className="btn ghost" disabled={busy || !xml.trim() || !aceite} onClick={() => run(true)}>Auto-Fix</button>
             <button className="btn ghost" disabled={!xml.trim()} onClick={download}>Baixar XML</button>
           </div>
           <p className="note">Selecione vários arquivos para conferir um lote. O XML é processado em memória e não é armazenado. O validador não consulta a SEFAZ.</p>
           <label className="eyebrow gap" htmlFor="answer">Já foi rejeitada? Cole a resposta da SEFAZ</label>
           <textarea id="answer" className="short" value={answer} onChange={(e) => { setAnswer(e.target.value); setExplained(null); }} placeholder="Ex.: Rejeição 778: Informado NCM inexistente [nItem:1] — ou o XML de retorno" spellCheck={false} />
-          <div className="row"><button className="btn" disabled={busy || !answer.trim()} onClick={explain}>Explicar rejeição</button></div>
+          <div className="row"><button className="btn" disabled={busy || !answer.trim() || !aceite} onClick={explain}>Explicar rejeição</button></div>
         </section>
         <section className="card" aria-live="polite">
           <p className="eyebrow">diagnóstico</p>
@@ -147,6 +150,6 @@ export default function App() {
 <p>Trabalho com ERPs e implantação de sistemas, e criei o Validador para encurtar o caminho entre a rejeição da nota e a correção no cadastro.</p><div className="author-links"><a href="https://www.contatoallancorrea.com.br" target="_blank" rel="noopener noreferrer">Portfólio ↗</a><a href="https://github.com/allancorreaz" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://www.linkedin.com/in/allandemelo" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><a href="https://www.instagram.com/allancorreaz" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div></div></div>
 </section>
 </main>
-    <footer className="footer"><div className="shell"><span>© 2026 Validador de XML Fiscal</span><span>Desenvolvido por <a href="https://www.contatoallancorrea.com.br" target="_blank" rel="noopener noreferrer">Allan Correa</a></span></div></footer>
+    <footer className="footer"><div className="shell"><span>© 2026 Validador de XML Fiscal</span><span>Desenvolvido por <a href="https://www.contatoallancorrea.com.br" target="_blank" rel="noopener noreferrer">Allan Correa</a></span><span><a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos</a> · <a href="/cookies.html">Cookies</a></span></div></footer>
   </>;
 }
